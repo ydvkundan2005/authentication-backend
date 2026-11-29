@@ -2,9 +2,8 @@
   "name": "authentication-backend",
   "version": "1.0.0",
   "description": "Secure user authentication and profile management API",
-  "main": "index.js",
+  "main": "src/server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "nodemon src/server.js",
     "start": "node src/server.js"
   },
@@ -12,8 +11,14 @@
     "type": "git",
     "url": "git+https://github.com/ydvkundan2005/authentication-backend.git"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "authentication",
+    "express",
+    "jwt",
+    "mysql",
+    "rest-api",
+    "user-management"
+  ],
   "license": "ISC",
   "type": "module",
   "bugs": {
