@@ -1,0 +1,174 @@
+{
+  "info": {
+    "name": "User Authentication & Profile Management API",
+    "description": "Postman collection for the Full-Stack Developer Intern assignment. Run requests in order: Sign Up, Log In, Get Profile, Update Profile, then Delete Account. The Log In request stores the JWT in the collection variable authToken. Protected profile requests use that token automatically. Logout is a frontend/session action; the assignment does not define a logout API endpoint.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5001", "type": "string" },
+    { "key": "testEmail", "value": "", "type": "string" },
+    { "key": "testPassword", "value": "TestAccount#2026!", "type": "string" },
+    { "key": "authToken", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "Sign Up",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Postman Test User\",\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/signup", "host": [ "{{baseUrl}}" ], "path": [ "api", "auth", "signup" ] },
+            "description": "Creates a fresh test account. A unique email is generated automatically each time this request is sent. The API receives full_name, email and password; password confirmation is handled by the frontend."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const uniqueEmail = `postman.${Date.now()}@example.com`;",
+                  "pm.collectionVariables.set('testEmail', uniqueEmail);",
+                  "pm.collectionVariables.unset('authToken');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Signup returns HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Signup response is valid JSON', function () { pm.response.to.be.json; });",
+                  "const body = pm.response.json();",
+                  "pm.test('Signup response does not expose a password field', function () { pm.expect(JSON.stringify(body).toLowerCase()).not.to.include('\\\"password\\\"'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log In",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": [ "{{baseUrl}}" ], "path": [ "api", "auth", "login" ] },
+            "description": "Logs in using the account created by Sign Up and stores the returned JWT as the collection variable authToken."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Login response is valid JSON', function () { pm.response.to.be.json; });",
+                  "const body = pm.response.json();",
+                  "function findToken(value) {",
+                  "  if (!value || typeof value !== 'object') return null;",
+                  "  for (const key of ['token', 'accessToken', 'access_token', 'jwt']) { if (typeof value[key] === 'string' && value[key].length > 0) return value[key]; }",
+                  "  for (const child of Object.values(value)) { const found = findToken(child); if (found) return found; }",
+                  "  return null;",
+                  "}",
+                  "let token = findToken(body);",
+                  "if (token && token.startsWith('Bearer ')) token = token.slice(7);",
+                  "pm.test('Login response contains a JWT', function () { pm.expect(token, 'JWT token was not found in the login response').to.be.a('string').and.not.empty; });",
+                  "if (token) pm.collectionVariables.set('authToken', token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Profile Management (JWT required)",
+      "item": [
+        {
+          "name": "Get Profile",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [ { "key": "token", "value": "{{authToken}}", "type": "string" } ] },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/users/profile", "host": [ "{{baseUrl}}" ], "path": [ "api", "users", "profile" ] },
+            "description": "Retrieves the authenticated user's profile. Run Log In first."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Get Profile returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Profile response is valid JSON', function () { pm.response.to.be.json; });",
+                  "pm.test('Profile response does not expose a password field', function () { pm.expect(pm.response.text().toLowerCase()).not.to.include('\\\"password\\\"'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [ { "key": "token", "value": "{{authToken}}", "type": "string" } ] },
+            "method": "PUT",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Postman Updated User\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/api/users/profile", "host": [ "{{baseUrl}}" ], "path": [ "api", "users", "profile" ] },
+            "description": "Updates the authenticated user's full name. The API identifies the account from the JWT, not from a user ID in the request body."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Update Profile returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Update response is valid JSON', function () { pm.response.to.be.json; });",
+                  "pm.test('Update response does not expose a password field', function () { pm.expect(pm.response.text().toLowerCase()).not.to.include('\\\"password\\\"'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Account",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [ { "key": "token", "value": "{{authToken}}", "type": "string" } ] },
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/users/profile", "host": [ "{{baseUrl}}" ], "path": [ "api", "users", "profile" ] },
+            "description": "Permanently deletes the authenticated user's account. Run this last because the account cannot be used again afterward."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Delete Account returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.unset('authToken');"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
