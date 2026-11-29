@@ -15,11 +15,15 @@ const pool = mysql.createPool({
   bigNumberStrings: true,
   enableKeepAlive: true,
   charset: 'utf8mb4',
+
+  // Enable TLS for hosted TiDB Cloud connections.
+  ssl: process.env.DB_SSL === 'true'
+    ? { minVersion: 'TLSv1.2' }
+    : undefined,
 });
 
 export async function verifyDatabaseConnection() {
   const [rows] = await pool.query('SELECT 1 AS connected');
-
   return rows[0].connected === 1;
 }
 
